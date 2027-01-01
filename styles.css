@@ -427,7 +427,7 @@ textarea {
   color: #53685a;
 }
 .hidden {
-  display: none;
+  display: none !important;
 }
 footer {
   font-size: 12px;
