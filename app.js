@@ -121,7 +121,28 @@ function renderList() {
   );
 }
 function shell(q, body) {
-  return `<div class="meta"><span>ПРАКТИКА / ВОПРОС ${String(q.id).padStart(2, '0')}</span><button class="bookmark ${state.marks.includes(q.id) ? 'on' : ''}" id="mark">${state.marks.includes(q.id) ? '★ На повторении' : '☆ На повторение'}</button></div><span class="tag">${topic(q.id)}</span><h2>${esc(q.text)}</h2><div class="caption">Экзаменационный вопрос №${q.id} · 2026/27</div>${body}<div class="nav"><button id="prev">← Предыдущий</button><span>${q.id} / ${DATA.length}</span><button id="next">Следующий →</button></div>`;
+  return (
+    `<div class="meta">` +
+    `<span>ПРАКТИКА / ВОПРОС ${String(q.id).padStart(2, '0')}` +
+    `</span>` +
+    `<button class="bookmark ${state.marks.includes(q.id) ? 'on' : ''}` +
+    `" id="mark">${state.marks.includes(q.id) ? '★ На повторении' : '☆ На повторение'}` +
+    `</button>` +
+    `</div>` +
+    `<span class="tag">${topic(q.id)}` +
+    `</span>` +
+    `<h2>${esc(q.text)}` +
+    `</h2>` +
+    `<div class="caption">Экзаменационный вопрос №${q.id}` +
+    ` · 2026/27</div>${body}` +
+    `<div class="nav">` +
+    `<button id="prev">← Предыдущий</button>` +
+    `<span>${q.id}` +
+    ` / ${DATA.length}` +
+    `</span>` +
+    `<button id="next">Следующий →</button>` +
+    `</div>`
+  );
 }
 function motion(el, name) {
   if (!el) return;
@@ -154,7 +175,58 @@ function render() {
     body = '';
   if (tab === 'quiz' && filter === 'mistakes') {
     let r = q.remedial[remIndex];
-    body = `<div class="task"><div class="eyebrow">РАБОТА НАД ОШИБКАМИ · НОВОЕ ЗАДАНИЕ ${remIndex + 1} ИЗ ${q.remedial.length}</div><p class="caption">Другие утверждения по той же теме. Определи, верно ли каждое из них.</p><div class="test-picker">${q.remedial.map((_, i) => `<button data-rem="${i}" class="${i === remIndex ? 'active' : ''}">${i + 1}${state.remedial[current + ':' + i] === 'correct' ? ' ✓' : state.remedial[current + ':' + i] === 'wrong' ? ' ·' : ''}</button>`).join('')}</div><h3>${esc(r.text)}</h3>${['Верно', 'Неверно'].map((x, i) => `<button class="option ${selected === i ? 'selected' : ''} ${checked && i === (r.correct ? 0 : 1) ? 'correct' : ''} ${checked && selected === i && i !== (r.correct ? 0 : 1) ? 'wrong' : ''}" data-rem-opt="${i}"><span class="letter">${i === 0 ? '✓' : '×'}</span><span>${x}</span></button>`).join('')}<button class="primary" id="checkRem" ${selected === null || checked ? 'disabled' : ''}>Проверить ответ</button>${checked ? `<div class="feedback ${selected !== (r.correct ? 0 : 1) ? 'bad' : ''}"><b>${selected === (r.correct ? 0 : 1) ? 'Правильно!' : 'Не совсем.'}</b> Утверждение ${r.correct ? 'верное' : 'неверное'}.<br><br><b>Повторение темы:</b> ${esc(q.theory)}<br><br>${esc(q.detail)}</div><button class="secondary" id="nextRem">${remIndex + 1 < q.remedial.length ? 'Следующее задание →' : 'К первому заданию'}</button>` : ''}<p class="caption">Эти результаты сохраняются отдельно. Тема остаётся в разделе ошибок, пока в основном тесте есть неверный последний ответ.</p></div>`;
+    body =
+      `<div class="task">` +
+      `<div class="eyebrow">РАБОТА НАД ОШИБКАМИ · НОВОЕ ЗАДАНИЕ ${remIndex + 1}` +
+      ` ИЗ ${q.remedial.length}` +
+      `</div>` +
+      `<p class="caption">Другие утверждения по той же теме. Определи, верно ли каждое из них.</p>` +
+      `<div class="test-picker">${q.remedial
+        .map(
+          (_, i) =>
+            `<button data-rem="${i}` +
+            `" class="${i === remIndex ? 'active' : ''}` +
+            `">${i + 1}` +
+            `${state.remedial[current + ':' + i] === 'correct' ? ' ✓' : state.remedial[current + ':' + i] === 'wrong' ? ' ·' : ''}` +
+            `</button>`,
+        )
+        .join('')}` +
+      `</div>` +
+      `<h3>${esc(r.text)}` +
+      `</h3>${['Верно', 'Неверно']
+        .map(
+          (x, i) =>
+            `<button class="option ${selected === i ? 'selected' : ''}` +
+            ` ${checked && i === (r.correct ? 0 : 1) ? 'correct' : ''}` +
+            ` ${checked && selected === i && i !== (r.correct ? 0 : 1) ? 'wrong' : ''}` +
+            `" data-rem-opt="${i}` +
+            `">` +
+            `<span class="letter">${i === 0 ? '✓' : '×'}` +
+            `</span>` +
+            `<span>${x}` +
+            `</span>` +
+            `</button>`,
+        )
+        .join('')}` +
+      `<button class="primary" id="checkRem" ${selected === null || checked ? 'disabled' : ''}` +
+      `>Проверить ответ</button>${
+        checked
+          ? `<div class="feedback ${selected !== (r.correct ? 0 : 1) ? 'bad' : ''}` +
+            `">` +
+            `<b>${selected === (r.correct ? 0 : 1) ? 'Правильно!' : 'Не совсем.'}` +
+            `</b> Утверждение ${r.correct ? 'верное' : 'неверное'}` +
+            `.<br>` +
+            `<br>` +
+            `<b>Повторение темы:</b> ${esc(q.theory)}` +
+            `<br>` +
+            `<br>${esc(q.detail)}` +
+            `</div>` +
+            `<button class="secondary" id="nextRem">${remIndex + 1 < q.remedial.length ? 'Следующее задание →' : 'К первому заданию'}` +
+            `</button>`
+          : ''
+      }` +
+      `<p class="caption">Эти результаты сохраняются отдельно. Тема остаётся в разделе ошибок, пока в основном тесте есть неверный последний ответ.</p>` +
+      `</div>`;
   } else if (tab === 'quiz') {
     let t = q.tests[testIndex],
       multi = t.type === 'multi',
@@ -167,22 +239,135 @@ function render() {
           : [selected],
       correct = multi ? t.correct : [t.correct],
       isRight = chosen.length === correct.length && correct.every((x) => chosen.includes(x));
-    body = `<div class="task"><div class="eyebrow">ТЕСТОВОЕ ЗАДАНИЕ ${testIndex + 1} ИЗ ${q.tests.length} · ${multi ? 'ВЫБЕРИ ВСЕ ВЕРНЫЕ: ОДИН ИЛИ НЕСКОЛЬКО' : 'ОДИН ПРАВИЛЬНЫЙ ОТВЕТ'}</div><div class="test-picker">${q.tests.map((_, i) => `<button data-test="${i}" class="${i === testIndex ? 'active' : ''}" aria-label="Задание ${i + 1}">${i + 1}${state.quiz[current + ':' + i] === 'correct' ? ' ✓' : state.quiz[current + ':' + i] === 'wrong' ? ' ·' : ''}</button>`).join('')}</div><h3>${esc(t.prompt)}</h3>${t.options.map((x, i) => `<button class="option ${chosen.includes(i) ? 'selected' : ''} ${checked && correct.includes(i) ? 'correct' : ''} ${checked && chosen.includes(i) && !correct.includes(i) ? 'wrong' : ''}" data-opt="${i}" aria-pressed="${chosen.includes(i)}"><span class="letter">${'АБВГДЕ'[i]}</span><span>${esc(x)}</span></button>`).join('')}<button class="primary" id="check" ${chosen.length === 0 || checked ? 'disabled' : ''}>Проверить ответ</button>${checked ? `<div class="feedback ${!isRight ? 'bad' : ''}"><b>${isRight ? 'Верно!' : 'Не совсем верно.'}</b><br>Правильные варианты: ${correct.map((i) => esc(t.options[i])).join('; ')}.<br><br><b>Повторение темы:</b> ${esc(q.note)}</div><button class="secondary" id="retryTest">Попробовать снова</button> <button class="secondary" id="nextTest">${testIndex + 1 < q.tests.length ? 'Следующее задание →' : current < DATA.length ? 'К следующей теме →' : 'Вернуться к началу темы'}</button>` : ''}<p class="caption">Каждое задание проверяет лишь часть экзаменационной темы. Для полного ответа используй конспект.</p>${q.word ? `<div class="word-test"><div class="eyebrow">ДОПОЛНИТЕЛЬНО · ОТВЕТ СЛОВОМ</div><h3>${esc(q.word.prompt)}</h3><p class="caption">Введите термин; проверка учитывает заранее записанные варианты, а не смысл свободного ответа.</p><input class="search" id="wordInput" placeholder="Введите ответ…" value="${esc((state.words[q.id] || {}).text || '')}"><button class="secondary" id="wordCheck">Проверить слово</button><div class="status" id="wordResult">${state.words[q.id]?.ok === true ? 'Верно!' : state.words[q.id]?.ok === false ? 'Пока неверно. Правильный вариант: ' + esc(q.word.answers[0]) : ''}</div></div>` : ''}<div class="short-group"><div class="eyebrow">ЕЩЁ ДВА ЗАДАНИЯ · КОРОТКИЙ ОТВЕТ</div><p class="caption">Впиши слово, термин или число. Проверка сравнивает с допустимыми вариантами написания, не с полным ответом по смыслу.</p>${q.short.map((w, i) => `<div class="short-item"><label for="short-${i}"><b>${i + 1}.</b> ${esc(w.prompt)}</label><input class="search" id="short-${i}" data-short-input="${i}" autocomplete="off" placeholder="Твой ответ" value="${esc((state.short[q.id + ':' + i] || {}).text || '')}"><button class="secondary" data-short-check="${i}">Проверить</button><div class="status" data-short-result="${i}" role="status">${state.short[q.id + ':' + i]?.ok === true ? 'Верно!' : state.short[q.id + ':' + i]?.ok === false ? 'Пока не совпадает. Возможный ответ: ' + esc(w.answers[0]) : ''}</div></div>`).join('')}</div></div>`;
+    body =
+      `<div class="task">` +
+      `<div class="eyebrow">ТЕСТОВОЕ ЗАДАНИЕ ${testIndex + 1}` +
+      ` ИЗ ${q.tests.length}` +
+      ` · ${multi ? 'ВЫБЕРИ ВСЕ ВЕРНЫЕ: ОДИН ИЛИ НЕСКОЛЬКО' : 'ОДИН ПРАВИЛЬНЫЙ ОТВЕТ'}` +
+      `</div>` +
+      `<div class="test-picker">${q.tests
+        .map(
+          (_, i) =>
+            `<button data-test="${i}` +
+            `" class="${i === testIndex ? 'active' : ''}` +
+            `" aria-label="Задание ${i + 1}` +
+            `">${i + 1}` +
+            `${state.quiz[current + ':' + i] === 'correct' ? ' ✓' : state.quiz[current + ':' + i] === 'wrong' ? ' ·' : ''}` +
+            `</button>`,
+        )
+        .join('')}` +
+      `</div>` +
+      `<h3>${esc(t.prompt)}` +
+      `</h3>${t.options
+        .map(
+          (x, i) =>
+            `<button class="option ${chosen.includes(i) ? 'selected' : ''}` +
+            ` ${checked && correct.includes(i) ? 'correct' : ''}` +
+            ` ${checked && chosen.includes(i) && !correct.includes(i) ? 'wrong' : ''}` +
+            `" data-opt="${i}` +
+            `" aria-pressed="${chosen.includes(i)}` +
+            `">` +
+            `<span class="letter">${'АБВГДЕ'[i]}` +
+            `</span>` +
+            `<span>${esc(x)}` +
+            `</span>` +
+            `</button>`,
+        )
+        .join('')}` +
+      `<button class="primary" id="check" ${chosen.length === 0 || checked ? 'disabled' : ''}` +
+      `>Проверить ответ</button>${
+        checked
+          ? `<div class="feedback ${!isRight ? 'bad' : ''}` +
+            `">` +
+            `<b>${isRight ? 'Верно!' : 'Не совсем верно.'}` +
+            `</b>` +
+            `<br>Правильные варианты: ${correct.map((i) => esc(t.options[i])).join('; ')}` +
+            `.<br>` +
+            `<br>` +
+            `<b>Повторение темы:</b> ${esc(q.note)}` +
+            `</div>` +
+            `<button class="secondary" id="retryTest">Попробовать снова</button> <button class="secondary" id="nextTest">${testIndex + 1 < q.tests.length ? 'Следующее задание →' : current < DATA.length ? 'К следующей теме →' : 'Вернуться к началу темы'}` +
+            `</button>`
+          : ''
+      }` +
+      `<p class="caption">Каждое задание проверяет лишь часть экзаменационной темы. Для полного ответа используй конспект.</p>${
+        q.word
+          ? `<div class="word-test">` +
+            `<div class="eyebrow">ДОПОЛНИТЕЛЬНО · ОТВЕТ СЛОВОМ</div>` +
+            `<h3>${esc(q.word.prompt)}` +
+            `</h3>` +
+            `<p class="caption">Введите термин; проверка учитывает заранее записанные варианты, а не смысл свободного ответа.</p>` +
+            `<input class="search" id="wordInput" placeholder="Введите ответ…" value="${esc((state.words[q.id] || {}).text || '')}` +
+            `">` +
+            `<button class="secondary" id="wordCheck">Проверить слово</button>` +
+            `<div class="status" id="wordResult">${state.words[q.id]?.ok === true ? 'Верно!' : state.words[q.id]?.ok === false ? 'Пока неверно. Правильный вариант: ' + esc(q.word.answers[0]) : ''}` +
+            `</div>` +
+            `</div>`
+          : ''
+      }` +
+      `<div class="short-group">` +
+      `<div class="eyebrow">ЕЩЁ ДВА ЗАДАНИЯ · КОРОТКИЙ ОТВЕТ</div>` +
+      `<p class="caption">Впиши слово, термин или число. Проверка сравнивает с допустимыми вариантами написания, не с полным ответом по смыслу.</p>${q.short
+        .map(
+          (w, i) =>
+            `<div class="short-item">` +
+            `<label for="short-${i}` +
+            `">` +
+            `<b>${i + 1}` +
+            `.</b> ${esc(w.prompt)}` +
+            `</label>` +
+            `<input class="search" id="short-${i}` +
+            `" data-short-input="${i}` +
+            `" autocomplete="off" placeholder="Твой ответ" value="${esc((state.short[q.id + ':' + i] || {}).text || '')}` +
+            `">` +
+            `<button class="secondary" data-short-check="${i}` +
+            `">Проверить</button>` +
+            `<div class="status" data-short-result="${i}` +
+            `" role="status">${state.short[q.id + ':' + i]?.ok === true ? 'Верно!' : state.short[q.id + ':' + i]?.ok === false ? 'Пока не совпадает. Возможный ответ: ' + esc(w.answers[0]) : ''}` +
+            `</div>` +
+            `</div>`,
+        )
+        .join('')}` +
+      `</div>` +
+      `</div>`;
   } else {
-    body = `<div class="task"><div class="eyebrow">Ответ своими словами</div><h3>Попробуй объяснить тему</h3><p class="caption">Напиши ответ, затем сравни его с кратким конспектом. Автоматической проверки текста здесь нет.</p><details class="plan"><summary>Показать план ответа до написания</summary><p>${esc(q.plan)}</p></details><textarea id="draft" placeholder="Напиши определение, формулы и основные свойства…">${esc(state.drafts[q.id] || '')}</textarea><div style="margin-top:14px"><button class="primary" id="reveal">${revealed ? 'Скрыть ориентир' : 'Показать ориентир'}</button></div>${
-      revealed
-        ? `<div class="feedback"><b>Краткий ориентир, не полный ответ:</b> ${esc(q.note)}<div class="warning">Конспект краткий: он не заменяет подробное доказательство или полный ответ на экзамене.</div><b>Оцени себя самостоятельно:</b><div class="self-buttons">${[
-            ['known', 'Понял'],
-            ['partial', 'Частично'],
-            ['repeat', 'Повторить'],
-          ]
-            .map(
-              ([v, l]) =>
-                `<button data-self="${v}" class="${state.self[q.id] === v ? 'chosen' : ''}">${l}</button>`,
-            )
-            .join('')}</div></div>`
-        : ''
-    }<div class="status">Черновик сохраняется в этом браузере.</div></div>`;
+    body =
+      `<div class="task">` +
+      `<div class="eyebrow">Ответ своими словами</div>` +
+      `<h3>Попробуй объяснить тему</h3>` +
+      `<p class="caption">Напиши ответ, затем сравни его с кратким конспектом. Автоматической проверки текста здесь нет.</p>` +
+      `<details class="plan">` +
+      `<summary>Показать план ответа до написания</summary>` +
+      `<p>${esc(q.plan)}` +
+      `</p>` +
+      `</details>` +
+      `<textarea id="draft" placeholder="Напиши определение, формулы и основные свойства…">${esc(state.drafts[q.id] || '')}` +
+      `</textarea>` +
+      `<div style="margin-top:14px">` +
+      `<button class="primary" id="reveal">${revealed ? 'Скрыть ориентир' : 'Показать ориентир'}` +
+      `</button>` +
+      `</div>${
+        revealed
+          ? `<div class="feedback">` +
+            `<b>Краткий ориентир, не полный ответ:</b> ${esc(q.note)}` +
+            `<div class="warning">Конспект краткий: он не заменяет подробное доказательство или полный ответ на экзамене.</div>` +
+            `<b>Оцени себя самостоятельно:</b>` +
+            `<div class="self-buttons">${[
+              ['known', 'Понял'],
+              ['partial', 'Частично'],
+              ['repeat', 'Повторить'],
+            ]
+              .map(
+                ([v, l]) =>
+                  `<button data-self="${v}" class="${state.self[q.id] === v ? 'chosen' : ''}">${l}</button>`,
+              )
+              .join('')}` +
+            `</div>` +
+            `</div>`
+          : ''
+      }` +
+      `<div class="status">Черновик сохраняется в этом браузере.</div>` +
+      `</div>`;
   }
   $('#content').innerHTML = shell(q, body);
   $('#mark').onclick = () => {
@@ -425,7 +610,14 @@ function formatTheory(text) {
 }
 function renderNotes() {
   $('#other').innerHTML =
-    `<div class="card content"><div class="eyebrow">Справочник · 60 тем</div><h2>Конспект</h2><p>Ключевые идеи для повторения. Подробные определения, свойства, формулы и пояснения. Конспект составлен по темам экзамена; это не дословная перепечатка учебников. Не все доказательства приведены — сверяй формулировки и обозначения с лекциями и пособиями.</p><input class="search" id="noteSearch" placeholder="Искать по конспекту…" aria-label="Поиск по конспекту"><div class="notes-all" id="notesList"></div></div>`;
+    `<div class="card content">` +
+    `<div class="eyebrow">Справочник · 60 тем</div>` +
+    `<h2>Конспект</h2>` +
+    `<p>Ключевые идеи для повторения. Подробные определения, свойства, формулы и пояснения. Конспект составлен по темам экзамена; это не дословная перепечатка учебников. Не все доказательства приведены — сверяй формулировки и обозначения с лекциями и пособиями.</p>` +
+    `<input class="search" id="noteSearch" placeholder="Искать по конспекту…" aria-label="Поиск по конспекту">` +
+    `<div class="notes-all" id="notesList">` +
+    `</div>` +
+    `</div>`;
   let draw = () => {
     let s = $('#noteSearch').value.toLowerCase();
     let arr = DATA.filter((q) =>
@@ -437,7 +629,25 @@ function renderNotes() {
       ? arr
           .map(
             (q) =>
-              `<article><div class="eyebrow">${String(q.id).padStart(2, '0')} / ${topic(q.id)}</div><h3>${esc(q.text)}</h3><div class="scheme-gallery">${(q.diagrams || [q.diagram]).map((g) => `<figure class="scheme">${g.svg}<figcaption>${esc(g.title)} · схема, не в масштабе</figcaption></figure>`).join('')}</div><div class="theory-text"><b class="definition-label">Определения и основные сведения.</b> ${formatTheory(q.theory)}</div><div class="theory-extra">${formatTheory(q.detail)}</div><div class="note-plan"><b>План ответа:</b> ${esc(q.plan)}</div><button class="secondary" data-goto="${q.id}" style="margin-top:12px">Перейти к вопросу →</button></article>`,
+              `<article>` +
+              `<div class="eyebrow">${String(q.id).padStart(2, '0')}` +
+              ` / ${topic(q.id)}` +
+              `</div>` +
+              `<h3>${esc(q.text)}` +
+              `</h3>` +
+              `<div class="scheme-gallery">${(q.diagrams || [q.diagram]).map((g) => `<figure class="scheme">${g.svg}<figcaption>${esc(g.title)} · схема, не в масштабе</figcaption></figure>`).join('')}` +
+              `</div>` +
+              `<div class="theory-text">` +
+              `<b class="definition-label">Определения и основные сведения.</b> ${formatTheory(q.theory)}` +
+              `</div>` +
+              `<div class="theory-extra">${formatTheory(q.detail)}` +
+              `</div>` +
+              `<div class="note-plan">` +
+              `<b>План ответа:</b> ${esc(q.plan)}` +
+              `</div>` +
+              `<button class="secondary" data-goto="${q.id}` +
+              `" style="margin-top:12px">Перейти к вопросу →</button>` +
+              `</article>`,
           )
           .join('')
       : 'Ничего не найдено';
@@ -489,21 +699,53 @@ function saveFiveEntry(id) {
 function renderFive() {
   if (!fiveIds.length) newFive();
   $('#other').innerHTML =
-    `<div class="card content"><div class="eyebrow">Практика без подсказки ИИ</div><h2>Случайная пятёрка</h2><p>Пять разных экзаменационных вопросов. Пиши ответы в любом порядке, при необходимости открывай план и сравнивай с ориентиром. Текст автоматически не оценивается.</p><button class="secondary" id="newFive">⇄ Новая пятёрка</button><div class="warning">При новой подборке ответы и самооценки в карточках будут пустыми, даже если вопрос повторится. Непустые ответы автоматически сохраняются во вкладке «История ответов».</div><div class="five-list">${fiveIds
+    `<div class="card content">` +
+    `<div class="eyebrow">Практика без подсказки ИИ</div>` +
+    `<h2>Случайная пятёрка</h2>` +
+    `<p>Пять разных экзаменационных вопросов. Пиши ответы в любом порядке, при необходимости открывай план и сравнивай с ориентиром. Текст автоматически не оценивается.</p>` +
+    `<button class="secondary" id="newFive">⇄ Новая пятёрка</button>` +
+    `<div class="warning">При новой подборке ответы и самооценки в карточках будут пустыми, даже если вопрос повторится. Непустые ответы автоматически сохраняются во вкладке «История ответов».</div>` +
+    `<div class="five-list">${fiveIds
       .map((id, i) => {
         let q = DATA[id - 1];
-        return `<article class="five-card"><div class="eyebrow">ВОПРОС ${i + 1} ИЗ 5 · № ${id}</div><h3>${esc(q.text)}</h3><details class="plan"><summary>Показать план ответа</summary><p>${esc(q.plan)}</p></details><textarea data-five="${id}" placeholder="Напиши ответ своими словами…">${esc(fiveDrafts[id] || '')}</textarea><details class="plan answer-hint"><summary>Показать краткий ориентир для самопроверки</summary><p>${esc(q.note)}</p><small>Это не полный ответ и не доказательство.</small></details><div class="five-self">${[
-          ['known', 'Понял'],
-          ['partial', 'Частично'],
-          ['repeat', 'Повторить'],
-        ]
-          .map(
-            ([v, l]) =>
-              `<button data-five-self="${id}" data-value="${v}" class="${fiveAssessments[id] === v ? 'chosen' : ''}">${l}</button>`,
-          )
-          .join('')}</div></article>`;
+        return (
+          `<article class="five-card">` +
+          `<div class="eyebrow">ВОПРОС ${i + 1}` +
+          ` ИЗ 5 · № ${id}` +
+          `</div>` +
+          `<h3>${esc(q.text)}` +
+          `</h3>` +
+          `<details class="plan">` +
+          `<summary>Показать план ответа</summary>` +
+          `<p>${esc(q.plan)}` +
+          `</p>` +
+          `</details>` +
+          `<textarea data-five="${id}` +
+          `" placeholder="Напиши ответ своими словами…">${esc(fiveDrafts[id] || '')}` +
+          `</textarea>` +
+          `<details class="plan answer-hint">` +
+          `<summary>Показать краткий ориентир для самопроверки</summary>` +
+          `<p>${esc(q.note)}` +
+          `</p>` +
+          `<small>Это не полный ответ и не доказательство.</small>` +
+          `</details>` +
+          `<div class="five-self">${[
+            ['known', 'Понял'],
+            ['partial', 'Частично'],
+            ['repeat', 'Повторить'],
+          ]
+            .map(
+              ([v, l]) =>
+                `<button data-five-self="${id}" data-value="${v}" class="${fiveAssessments[id] === v ? 'chosen' : ''}">${l}</button>`,
+            )
+            .join('')}` +
+          `</div>` +
+          `</article>`
+        );
       })
-      .join('')}</div></div>`;
+      .join('')}` +
+    `</div>` +
+    `</div>`;
   $('#newFive').onclick = () => {
     newFive();
     renderFive();
@@ -532,7 +774,27 @@ function renderFive() {
 function renderHistory() {
   let labels = { known: 'Понял', partial: 'Частично', repeat: 'Повторить' };
   $('#other').innerHTML =
-    `<div class="card content"><div class="eyebrow">Личные записи</div><h2>История ответов</h2><p>Непустые ответы из случайных пятёрок сохраняются автоматически на этом устройстве в этом браузере. Отдельная запись создаётся при каждом новом появлении вопроса. Старые черновики перенесены без даты, если они были.</p><div class="filters" style="flex-wrap:wrap;gap:8px"><input class="search" id="historySearch" placeholder="Номер, тема или текст ответа" aria-label="Поиск в истории"><input class="search" type="date" id="historyDate" aria-label="Дата ответа"><select class="search" id="historyAssessment" aria-label="Самооценка"><option value="">Любая самооценка</option><option value="known">Понял</option><option value="partial">Частично</option><option value="repeat">Повторить</option><option value="none">Без самооценки</option></select></div><p><button class="secondary" id="historyClear">Очистить всю историю</button></p><div id="historyList"></div></div>`;
+    `<div class="card content">` +
+    `<div class="eyebrow">Личные записи</div>` +
+    `<h2>История ответов</h2>` +
+    `<p>Непустые ответы из случайных пятёрок сохраняются автоматически на этом устройстве в этом браузере. Отдельная запись создаётся при каждом новом появлении вопроса. Старые черновики перенесены без даты, если они были.</p>` +
+    `<div class="filters" style="flex-wrap:wrap;gap:8px">` +
+    `<input class="search" id="historySearch" placeholder="Номер, тема или текст ответа" aria-label="Поиск в истории">` +
+    `<input class="search" type="date" id="historyDate" aria-label="Дата ответа">` +
+    `<select class="search" id="historyAssessment" aria-label="Самооценка">` +
+    `<option value="">Любая самооценка</option>` +
+    `<option value="known">Понял</option>` +
+    `<option value="partial">Частично</option>` +
+    `<option value="repeat">Повторить</option>` +
+    `<option value="none">Без самооценки</option>` +
+    `</select>` +
+    `</div>` +
+    `<p>` +
+    `<button class="secondary" id="historyClear">Очистить всю историю</button>` +
+    `</p>` +
+    `<div id="historyList">` +
+    `</div>` +
+    `</div>`;
   let draw = () => {
     let search = $('#historySearch').value.trim().toLowerCase(),
       date = $('#historyDate').value,
@@ -562,7 +824,22 @@ function renderHistory() {
       ? entries
           .map((e) => {
             let q = DATA[e.id - 1];
-            return `<article class="five-card"><div class="eyebrow">ВОПРОС № ${e.id} · ${e.date ? esc(new Date(e.date).toLocaleString('ru-RU')) : 'дата неизвестна'} · ${esc(labels[e.assessment] || 'Без самооценки')}</div><h3>${esc(q.text)}</h3><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(e.text)}</div><p><button class="secondary" data-history-delete="${esc(e.key)}">Удалить запись</button></p></article>`;
+            return (
+              `<article class="five-card">` +
+              `<div class="eyebrow">ВОПРОС № ${e.id}` +
+              ` · ${e.date ? esc(new Date(e.date).toLocaleString('ru-RU')) : 'дата неизвестна'}` +
+              ` · ${esc(labels[e.assessment] || 'Без самооценки')}` +
+              `</div>` +
+              `<h3>${esc(q.text)}` +
+              `</h3>` +
+              `<div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(e.text)}` +
+              `</div>` +
+              `<p>` +
+              `<button class="secondary" data-history-delete="${esc(e.key)}` +
+              `">Удалить запись</button>` +
+              `</p>` +
+              `</article>`
+            );
           })
           .join('')
       : '<p>Записей по выбранным параметрам нет.</p>';
@@ -593,7 +870,40 @@ function renderProgress() {
   let c = Object.values(state.quiz).filter((v) => v === 'correct').length,
     w = Object.values(state.quiz).filter((v) => v === 'wrong').length;
   $('#other').innerHTML =
-    `<div class="card content"><div class="eyebrow">Твой маршрут</div><h2>Прогресс подготовки</h2><p>Из 280 заданий с вариантами показан последний результат каждого задания, а не число всех попыток.</p><div class="progress stats"><div><b>${c}</b><span>верно в тесте</span></div><div><b>${w}</b><span>ошибки в тесте</span></div><div><b>${Object.values(state.remedial).filter((v) => v === 'correct').length}</b><span>верно в работе над ошибками</span></div><div><b>${state.marks.length}</b><span>на повторение</span></div><div><b>${Object.keys(state.self).length}</b><span>самооценок</span></div></div><p>Текстовые ответы и самооценка учитываются отдельно от тестов. Всё хранится только на этом устройстве в этом браузере.</p><button id="reset" class="secondary">Сбросить весь прогресс</button></div>`;
+    `<div class="card content">` +
+    `<div class="eyebrow">Твой маршрут</div>` +
+    `<h2>Прогресс подготовки</h2>` +
+    `<p>Из 280 заданий с вариантами показан последний результат каждого задания, а не число всех попыток.</p>` +
+    `<div class="progress stats">` +
+    `<div>` +
+    `<b>${c}` +
+    `</b>` +
+    `<span>верно в тесте</span>` +
+    `</div>` +
+    `<div>` +
+    `<b>${w}` +
+    `</b>` +
+    `<span>ошибки в тесте</span>` +
+    `</div>` +
+    `<div>` +
+    `<b>${Object.values(state.remedial).filter((v) => v === 'correct').length}` +
+    `</b>` +
+    `<span>верно в работе над ошибками</span>` +
+    `</div>` +
+    `<div>` +
+    `<b>${state.marks.length}` +
+    `</b>` +
+    `<span>на повторение</span>` +
+    `</div>` +
+    `<div>` +
+    `<b>${Object.keys(state.self).length}` +
+    `</b>` +
+    `<span>самооценок</span>` +
+    `</div>` +
+    `</div>` +
+    `<p>Текстовые ответы и самооценка учитываются отдельно от тестов. Всё хранится только на этом устройстве в этом браузере.</p>` +
+    `<button id="reset" class="secondary">Сбросить весь прогресс</button>` +
+    `</div>`;
   $('#reset').onclick = () => {
     if (confirm('Удалить весь прогресс, включая историю ответов?')) {
       state = {
