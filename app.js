@@ -76,6 +76,119 @@ function esc(s) {
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 }
+const ANSWER_STOP_WORDS = new Set([
+  'и',
+  'а',
+  'но',
+  'или',
+  'то',
+  'же',
+  'ли',
+  'бы',
+  'тоже',
+  'также',
+  'еще',
+  'уже',
+  'как',
+  'что',
+  'это',
+  'этот',
+  'эта',
+  'этого',
+  'этой',
+  'этим',
+  'этом',
+  'для',
+  'при',
+  'если',
+  'тогда',
+  'когда',
+  'где',
+  'какой',
+  'какая',
+  'какое',
+  'какие',
+  'который',
+  'которая',
+  'которое',
+  'которые',
+  'с',
+  'по',
+  'от',
+  'до',
+  'через',
+  'между',
+  'над',
+  'под',
+  'за',
+  'без',
+  'о',
+  'об',
+  'во',
+  'в',
+  'на',
+  'из',
+  'к',
+  'у',
+  'относительно',
+  'согласно',
+  'соответственно',
+  'имеет',
+  'иметь',
+  'быть',
+  'есть',
+  'является',
+  'являются',
+  'может',
+  'можно',
+  'нужно',
+  'должен',
+  'должна',
+  'должны',
+]);
+function answerTerms(value) {
+  const words =
+    String(value)
+      .toLowerCase()
+      .replace(/ё/g, 'е')
+      .match(/[a-zа-я0-9]+/giu) || [];
+  return [
+    ...new Set(
+      words.filter(
+        (word) => !ANSWER_STOP_WORDS.has(word) && (word.length >= 3 || /^[a-z]$/i.test(word)),
+      ),
+    ),
+  ];
+}
+function answerTermFound(answerWords, term) {
+  if (answerWords.includes(term)) return true;
+  if (term.length < 5) return false;
+  const stem = term.slice(0, 4);
+  return answerWords.some((word) => word.length >= 4 && word.slice(0, 4) === stem);
+}
+function compareAnswerWithNotes(answer, q) {
+  const referenceTerms = answerTerms(q.note || q.plan || q.theory || '');
+  const answerWords = answerTerms(answer);
+  const matched = referenceTerms.filter((term) => answerTermFound(answerWords, term));
+  const missing = referenceTerms.filter((term) => !answerTermFound(answerWords, term));
+  return {
+    matched,
+    missing,
+    total: referenceTerms.length,
+    coverage: referenceTerms.length
+      ? Math.round((matched.length / referenceTerms.length) * 100)
+      : 0,
+  };
+}
+function renderAnswerCheck(result) {
+  return (
+    `<b>Локальная проверка по ключевым словам</b>` +
+    `<p>Совпало ${result.matched.length} из ${result.total} терминов (${result.coverage}%).</p>` +
+    `<p><b>Найдено:</b> ${esc(result.matched.join(', ') || 'нет')}</p>` +
+    `<p><b>Стоит добавить:</b> ${esc(result.missing.join(', ') || 'нет')}</p>` +
+    `<div class="warning">Сравнение по словам не оценивает смысл, формулы и правильность ответа.</div>`
+  );
+}
 function topic(id) {
   return id <= 16
     ? 'ВЕКТОРЫ'
@@ -359,7 +472,7 @@ function render() {
       `<div class="task">` +
       `<div class="eyebrow">Ответ своими словами</div>` +
       `<h3>Попробуй объяснить тему</h3>` +
-      `<p class="caption">Напиши ответ, затем сравни его с кратким конспектом. Автоматической проверки текста здесь нет.</p>` +
+      `<p class="caption">Напиши ответ, затем сравни его с кратким конспектом. Локальная проверка по ключевым словам не оценивает смысл ответа.</p>` +
       `<details class="plan">` +
       `<summary>Показать план ответа до написания</summary>` +
       `<p>${esc(q.plan)}` +
@@ -368,9 +481,12 @@ function render() {
       `<textarea id="draft" placeholder="Напиши определение, формулы и основные свойства…">${esc(state.drafts[q.id] || '')}` +
       `</textarea>` +
       `<div style="margin-top:14px">` +
+      `<button class="secondary" id="checkAnswer">Сравнить с конспектом</button> ` +
       `<button class="primary" id="reveal">${revealed ? 'Скрыть ориентир' : 'Показать ориентир'}` +
       `</button>` +
-      `</div>${
+      `</div>` +
+      `<div id="answerCheck" aria-live="polite"></div>` +
+      `${
         revealed
           ? `<div class="feedback">` +
             `<b>Краткий ориентир, не полный ответ:</b> ${esc(q.note)}` +
@@ -585,6 +701,22 @@ function render() {
     $('#draft').oninput = (e) => {
       state.drafts[current] = e.target.value;
       save();
+      $('#answerCheck').className = '';
+      $('#answerCheck').innerHTML = '';
+    };
+    $('#checkAnswer').onclick = () => {
+      const answer = $('#draft').value;
+      const box = $('#answerCheck');
+      if (!answer.trim()) {
+        box.className = 'feedback bad';
+        box.innerHTML = '<b>Сначала напиши ответ.</b>';
+        return;
+      }
+      const result = compareAnswerWithNotes(answer, q);
+      box.className = 'feedback';
+      box.innerHTML = result.total
+        ? renderAnswerCheck(result)
+        : '<b>В конспекте не найдено ключевых слов для сравнения.</b>';
     };
     $('#reveal').onclick = () => {
       revealed = !revealed;
