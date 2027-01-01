@@ -85,6 +85,19 @@ function renderAnswerCheck(result) {
     `<div class="warning">Сравнение по словам не оценивает смысл, формулы и правильность ответа.</div>`
   );
 }
+function showAnswerCheck(box, answer, q) {
+  const text = String(answer || '');
+  if (!text.trim()) {
+    box.className = 'feedback bad';
+    box.innerHTML = '<b>Сначала напиши ответ.</b>';
+    return;
+  }
+  const result = compareAnswerWithNotes(text, q);
+  box.className = 'feedback';
+  box.innerHTML = result.total
+    ? renderAnswerCheck(result)
+    : '<b>В конспекте не найдено ключевых слов для сравнения.</b>';
+}
 function topic(id) {
   return id <= 16
     ? 'ВЕКТОРЫ'
@@ -601,18 +614,7 @@ function render() {
       $('#answerCheck').innerHTML = '';
     };
     $('#checkAnswer').onclick = () => {
-      const answer = $('#draft').value;
-      const box = $('#answerCheck');
-      if (!answer.trim()) {
-        box.className = 'feedback bad';
-        box.innerHTML = '<b>Сначала напиши ответ.</b>';
-        return;
-      }
-      const result = compareAnswerWithNotes(answer, q);
-      box.className = 'feedback';
-      box.innerHTML = result.total
-        ? renderAnswerCheck(result)
-        : '<b>В конспекте не найдено ключевых слов для сравнения.</b>';
+      showAnswerCheck($('#answerCheck'), $('#draft').value, q);
     };
     $('#reveal').onclick = () => {
       revealed = !revealed;
@@ -754,7 +756,7 @@ function renderFive() {
     `<div class="card content">` +
     `<div class="eyebrow">Практика без подсказки ИИ</div>` +
     `<h2>Случайная пятёрка</h2>` +
-    `<p>Пять разных завершённых экзаменационных вопросов; незавершённые вопросы исключены. Пиши ответы в любом порядке, при необходимости открывай план и сравнивай с ориентиром. Текст автоматически не оценивается.</p>` +
+    `<p>Пять разных завершённых экзаменационных вопросов; незавершённые вопросы исключены. Пиши ответы в любом порядке, при необходимости открывай план и сравнивай с ориентиром. Для самопроверки есть кнопка «Сравнить с конспектом»: это сравнение по ключевым словам, не оценка смысла.</p>` +
     `<button class="secondary" id="newFive">⇄ Новая пятёрка</button>` +
     `<div class="warning">При новой подборке ответы и самооценки в карточках будут пустыми, даже если вопрос повторится. Непустые ответы автоматически сохраняются во вкладке «История ответов».</div>` +
     `<div class="five-list">${fiveIds
@@ -775,6 +777,8 @@ function renderFive() {
           `<textarea data-five="${id}` +
           `" placeholder="Напиши ответ своими словами…">${esc(fiveDrafts[id] || '')}` +
           `</textarea>` +
+          `<button class="secondary" data-five-check="${id}" style="margin-top:10px">Сравнить с конспектом</button>` +
+          `<div data-five-result="${id}" aria-live="polite"></div>` +
           `<details class="plan answer-hint">` +
           `<summary>Показать краткий ориентир для самопроверки</summary>` +
           `<p>${esc(q.note)}` +
@@ -808,6 +812,20 @@ function renderFive() {
         let id = el.dataset.five;
         fiveDrafts[id] = el.value;
         saveFiveEntry(id);
+        const result = document.querySelector('[data-five-result="' + id + '"]');
+        if (result) {
+          result.className = '';
+          result.innerHTML = '';
+        }
+      }),
+  );
+  document.querySelectorAll('[data-five-check]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const id = b.dataset.fiveCheck;
+        const input = document.querySelector('[data-five="' + id + '"]');
+        const result = document.querySelector('[data-five-result="' + id + '"]');
+        showAnswerCheck(result, input.value, DATA[+id - 1]);
       }),
   );
   document.querySelectorAll('[data-five-self]').forEach(
