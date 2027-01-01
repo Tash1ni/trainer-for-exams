@@ -87,7 +87,15 @@ function topic(id) {
           ? 'ПОВЕРХНОСТИ'
           : id <= 57
             ? 'МАТРИЦЫ И ОПРЕДЕЛИТЕЛИ'
-            : 'СИСТЕМЫ УРАВНЕНИЙ';
+            : id <= 64
+              ? 'СИСТЕМЫ УРАВНЕНИЙ'
+              : id <= 75
+                ? 'ЛИНЕЙНЫЕ ПРОСТРАНСТВА'
+                : id <= 91
+                  ? 'ЛИНЕЙНЫЕ ОПЕРАТОРЫ'
+                  : id <= 100
+                    ? 'БИЛИНЕЙНЫЕ И КВАДРАТИЧНЫЕ ФОРМЫ'
+                    : 'ЕВКЛИДОВЫ И УНИТАРНЫЕ ПРОСТРАНСТВА';
 }
 function renderList() {
   let text = $('#search').value.toLowerCase();
@@ -173,6 +181,22 @@ function render() {
   renderList();
   let q = DATA[current - 1],
     body = '';
+  if (q.pending) {
+    $('#content').innerHTML = shell(
+      q,
+      '<div class="warning"><b>Вопрос не завершён.</b> Теория и задания будут добавлены после подготовки и сверки.</div>',
+    );
+    $('#mark').onclick = () => {
+      state.marks = state.marks.includes(current)
+        ? state.marks.filter((i) => i !== current)
+        : [...state.marks, current];
+      save();
+      render();
+    };
+    $('#prev').onclick = () => go(Math.max(1, current - 1));
+    $('#next').onclick = () => go(Math.min(DATA.length, current + 1));
+    return;
+  }
   if (tab === 'quiz' && filter === 'mistakes') {
     let r = q.remedial[remIndex];
     body =
@@ -611,7 +635,7 @@ function formatTheory(text) {
 function renderNotes() {
   $('#other').innerHTML =
     `<div class="card content">` +
-    `<div class="eyebrow">Справочник · 60 тем</div>` +
+    `<div class="eyebrow">Справочник · 120 вопросов: часть ещё не завершена</div>` +
     `<h2>Конспект</h2>` +
     `<p>Ключевые идеи для повторения. Подробные определения, свойства, формулы и пояснения. Конспект составлен по темам экзамена; это не дословная перепечатка учебников. Не все доказательства приведены — сверяй формулировки и обозначения с лекциями и пособиями.</p>` +
     `<input class="search" id="noteSearch" placeholder="Искать по конспекту…" aria-label="Поиск по конспекту">` +
@@ -635,7 +659,7 @@ function renderNotes() {
               `</div>` +
               `<h3>${esc(q.text)}` +
               `</h3>` +
-              `<div class="scheme-gallery">${(q.diagrams || [q.diagram]).map((g) => `<figure class="scheme">${g.svg}<figcaption>${esc(g.title)} · схема, не в масштабе</figcaption></figure>`).join('')}` +
+              `<div class="scheme-gallery">${q.id >= 61 ? '' : (q.diagrams || [q.diagram]).map((g) => `<figure class="scheme">${g.svg}<figcaption>${esc(g.title)} · схема, не в масштабе</figcaption></figure>`).join('')}` +
               `</div>` +
               `<div class="theory-text">` +
               `<b class="definition-label">Определения и основные сведения.</b> ${formatTheory(q.theory)}` +
@@ -667,7 +691,7 @@ let fiveDrafts = {},
   fiveAssessments = {},
   fiveRun = '';
 function newFive() {
-  let a = DATA.map((q) => q.id);
+  let a = DATA.filter((q) => !q.pending).map((q) => q.id);
   for (let i = a.length - 1; i > 0; i--) {
     let j = Math.floor(Math.random() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
@@ -702,7 +726,7 @@ function renderFive() {
     `<div class="card content">` +
     `<div class="eyebrow">Практика без подсказки ИИ</div>` +
     `<h2>Случайная пятёрка</h2>` +
-    `<p>Пять разных экзаменационных вопросов. Пиши ответы в любом порядке, при необходимости открывай план и сравнивай с ориентиром. Текст автоматически не оценивается.</p>` +
+    `<p>Пять разных завершённых экзаменационных вопросов; незавершённые вопросы исключены. Пиши ответы в любом порядке, при необходимости открывай план и сравнивай с ориентиром. Текст автоматически не оценивается.</p>` +
     `<button class="secondary" id="newFive">⇄ Новая пятёрка</button>` +
     `<div class="warning">При новой подборке ответы и самооценки в карточках будут пустыми, даже если вопрос повторится. Непустые ответы автоматически сохраняются во вкладке «История ответов».</div>` +
     `<div class="five-list">${fiveIds
@@ -873,7 +897,7 @@ function renderProgress() {
     `<div class="card content">` +
     `<div class="eyebrow">Твой маршрут</div>` +
     `<h2>Прогресс подготовки</h2>` +
-    `<p>Из 280 заданий с вариантами показан последний результат каждого задания, а не число всех попыток.</p>` +
+    `<p>Из 390 заданий с вариантами показан последний результат каждого задания, а не число всех попыток.</p>` +
     `<div class="progress stats">` +
     `<div>` +
     `<b>${c}` +
