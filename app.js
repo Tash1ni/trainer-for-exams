@@ -76,6 +76,28 @@ function esc(s) {
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 }
+function renderAnswerCheck(result) {
+  return (
+    `<b>Локальная проверка по ключевым словам</b>` +
+    `<p>Совпало ${result.matched.length} из ${result.total} терминов (${result.coverage}%).</p>` +
+    `<p><b>Найдено:</b> ${esc(result.matched.join(', ') || 'нет')}</p>` +
+    `<p><b>Стоит добавить:</b> ${esc(result.missing.join(', ') || 'нет')}</p>` +
+    `<div class="warning">Сравнение по словам не оценивает смысл, формулы и правильность ответа.</div>`
+  );
+}
+function showAnswerCheck(box, answer, q) {
+  const text = String(answer || '');
+  if (!text.trim()) {
+    box.className = 'feedback bad';
+    box.innerHTML = '<b>Сначала напиши ответ.</b>';
+    return;
+  }
+  const result = compareAnswerWithNotes(text, q);
+  box.className = 'feedback';
+  box.innerHTML = result.total
+    ? renderAnswerCheck(result)
+    : '<b>В конспекте не найдено ключевых слов для сравнения.</b>';
+}
 function topic(id) {
   return id <= 16
     ? 'ВЕКТОРЫ'
@@ -87,7 +109,15 @@ function topic(id) {
           ? 'ПОВЕРХНОСТИ'
           : id <= 57
             ? 'МАТРИЦЫ И ОПРЕДЕЛИТЕЛИ'
-            : 'СИСТЕМЫ УРАВНЕНИЙ';
+            : id <= 64
+              ? 'СИСТЕМЫ УРАВНЕНИЙ'
+              : id <= 75
+                ? 'ЛИНЕЙНЫЕ ПРОСТРАНСТВА'
+                : id <= 91
+                  ? 'ЛИНЕЙНЫЕ ОПЕРАТОРЫ'
+                  : id <= 100
+                    ? 'БИЛИНЕЙНЫЕ И КВАДРАТИЧНЫЕ ФОРМЫ'
+                    : 'ЕВКЛИДОВЫ И УНИТАРНЫЕ ПРОСТРАНСТВА';
 }
 function renderList() {
   let text = $('#search').value.toLowerCase();
@@ -173,6 +203,22 @@ function render() {
   renderList();
   let q = DATA[current - 1],
     body = '';
+  if (q.pending) {
+    $('#content').innerHTML = shell(
+      q,
+      '<div class="warning"><b>Вопрос не завершён.</b> Теория и задания будут добавлены после подготовки и сверки.</div>',
+    );
+    $('#mark').onclick = () => {
+      state.marks = state.marks.includes(current)
+        ? state.marks.filter((i) => i !== current)
+        : [...state.marks, current];
+      save();
+      render();
+    };
+    $('#prev').onclick = () => go(Math.max(1, current - 1));
+    $('#next').onclick = () => go(Math.min(DATA.length, current + 1));
+    return;
+  }
   if (tab === 'quiz' && filter === 'mistakes') {
     let r = q.remedial[remIndex];
     body =
@@ -335,7 +381,7 @@ function render() {
       `<div class="task">` +
       `<div class="eyebrow">Ответ своими словами</div>` +
       `<h3>Попробуй объяснить тему</h3>` +
-      `<p class="caption">Напиши ответ, затем сравни его с кратким конспектом. Автоматической проверки текста здесь нет.</p>` +
+      `<p class="caption">Напиши ответ, затем сравни его с кратким конспектом. Локальная проверка по ключевым словам не оценивает смысл ответа.</p>` +
       `<details class="plan">` +
       `<summary>Показать план ответа до написания</summary>` +
       `<p>${esc(q.plan)}` +
@@ -344,9 +390,12 @@ function render() {
       `<textarea id="draft" placeholder="Напиши определение, формулы и основные свойства…">${esc(state.drafts[q.id] || '')}` +
       `</textarea>` +
       `<div style="margin-top:14px">` +
+      `<button class="secondary" id="checkAnswer">Сравнить с конспектом</button> ` +
       `<button class="primary" id="reveal">${revealed ? 'Скрыть ориентир' : 'Показать ориентир'}` +
       `</button>` +
-      `</div>${
+      `</div>` +
+      `<div id="answerCheck" aria-live="polite"></div>` +
+      `${
         revealed
           ? `<div class="feedback">` +
             `<b>Краткий ориентир, не полный ответ:</b> ${esc(q.note)}` +
@@ -561,6 +610,11 @@ function render() {
     $('#draft').oninput = (e) => {
       state.drafts[current] = e.target.value;
       save();
+      $('#answerCheck').className = '';
+      $('#answerCheck').innerHTML = '';
+    };
+    $('#checkAnswer').onclick = () => {
+      showAnswerCheck($('#answerCheck'), $('#draft').value, q);
     };
     $('#reveal').onclick = () => {
       revealed = !revealed;
@@ -611,7 +665,7 @@ function formatTheory(text) {
 function renderNotes() {
   $('#other').innerHTML =
     `<div class="card content">` +
-    `<div class="eyebrow">Справочник · 60 тем</div>` +
+    `<div class="eyebrow">Справочник · 120 вопросов: часть ещё не завершена</div>` +
     `<h2>Конспект</h2>` +
     `<p>Ключевые идеи для повторения. Подробные определения, свойства, формулы и пояснения. Конспект составлен по темам экзамена; это не дословная перепечатка учебников. Не все доказательства приведены — сверяй формулировки и обозначения с лекциями и пособиями.</p>` +
     `<input class="search" id="noteSearch" placeholder="Искать по конспекту…" aria-label="Поиск по конспекту">` +
@@ -635,7 +689,7 @@ function renderNotes() {
               `</div>` +
               `<h3>${esc(q.text)}` +
               `</h3>` +
-              `<div class="scheme-gallery">${(q.diagrams || [q.diagram]).map((g) => `<figure class="scheme">${g.svg}<figcaption>${esc(g.title)} · схема, не в масштабе</figcaption></figure>`).join('')}` +
+              `<div class="scheme-gallery">${q.id >= 61 ? '' : (q.diagrams || [q.diagram]).map((g) => `<figure class="scheme">${g.svg}<figcaption>${esc(g.title)} · схема, не в масштабе</figcaption></figure>`).join('')}` +
               `</div>` +
               `<div class="theory-text">` +
               `<b class="definition-label">Определения и основные сведения.</b> ${formatTheory(q.theory)}` +
@@ -667,7 +721,7 @@ let fiveDrafts = {},
   fiveAssessments = {},
   fiveRun = '';
 function newFive() {
-  let a = DATA.map((q) => q.id);
+  let a = DATA.filter((q) => !q.pending).map((q) => q.id);
   for (let i = a.length - 1; i > 0; i--) {
     let j = Math.floor(Math.random() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
@@ -702,7 +756,7 @@ function renderFive() {
     `<div class="card content">` +
     `<div class="eyebrow">Практика без подсказки ИИ</div>` +
     `<h2>Случайная пятёрка</h2>` +
-    `<p>Пять разных экзаменационных вопросов. Пиши ответы в любом порядке, при необходимости открывай план и сравнивай с ориентиром. Текст автоматически не оценивается.</p>` +
+    `<p>Пять разных завершённых экзаменационных вопросов; незавершённые вопросы исключены. Пиши ответы в любом порядке, при необходимости открывай план и сравнивай с ориентиром. Для самопроверки есть кнопка «Сравнить с конспектом»: это сравнение по ключевым словам, не оценка смысла.</p>` +
     `<button class="secondary" id="newFive">⇄ Новая пятёрка</button>` +
     `<div class="warning">При новой подборке ответы и самооценки в карточках будут пустыми, даже если вопрос повторится. Непустые ответы автоматически сохраняются во вкладке «История ответов».</div>` +
     `<div class="five-list">${fiveIds
@@ -723,6 +777,8 @@ function renderFive() {
           `<textarea data-five="${id}` +
           `" placeholder="Напиши ответ своими словами…">${esc(fiveDrafts[id] || '')}` +
           `</textarea>` +
+          `<button class="secondary" data-five-check="${id}" style="margin-top:10px">Сравнить с конспектом</button>` +
+          `<div data-five-result="${id}" aria-live="polite"></div>` +
           `<details class="plan answer-hint">` +
           `<summary>Показать краткий ориентир для самопроверки</summary>` +
           `<p>${esc(q.note)}` +
@@ -756,6 +812,20 @@ function renderFive() {
         let id = el.dataset.five;
         fiveDrafts[id] = el.value;
         saveFiveEntry(id);
+        const result = document.querySelector('[data-five-result="' + id + '"]');
+        if (result) {
+          result.className = '';
+          result.innerHTML = '';
+        }
+      }),
+  );
+  document.querySelectorAll('[data-five-check]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const id = b.dataset.fiveCheck;
+        const input = document.querySelector('[data-five="' + id + '"]');
+        const result = document.querySelector('[data-five-result="' + id + '"]');
+        showAnswerCheck(result, input.value, DATA[+id - 1]);
       }),
   );
   document.querySelectorAll('[data-five-self]').forEach(
@@ -873,7 +943,7 @@ function renderProgress() {
     `<div class="card content">` +
     `<div class="eyebrow">Твой маршрут</div>` +
     `<h2>Прогресс подготовки</h2>` +
-    `<p>Из 280 заданий с вариантами показан последний результат каждого задания, а не число всех попыток.</p>` +
+    `<p>Из 390 заданий с вариантами показан последний результат каждого задания, а не число всех попыток.</p>` +
     `<div class="progress stats">` +
     `<div>` +
     `<b>${c}` +
