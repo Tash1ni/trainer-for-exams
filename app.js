@@ -662,6 +662,48 @@ function formatTheory(text) {
   html = html.replace(property, '<br><b class="property-name">$1:</b>');
   return html.replace(/\n/g, '<br>');
 }
+function formatDefinition(q) {
+  const text = String(q.theory || '');
+  const highlight = String(q.highlight || '');
+  const index = highlight ? text.toLocaleLowerCase().indexOf(highlight.toLocaleLowerCase()) : -1;
+  if (index < 0) {
+    return (highlight ? '<strong>' + esc(highlight) + '.</strong> ' : '') + formatTheory(text);
+  }
+  return (
+    formatTheory(text.slice(0, index)) +
+    '<strong>' +
+    esc(text.slice(index, index + highlight.length)) +
+    '</strong>' +
+    formatTheory(text.slice(index + highlight.length))
+  );
+}
+function renderProperties(q) {
+  if (!q.properties?.length) return '';
+  return (
+    '<div class="theory-extra"><b class="theory-heading">СВОЙСТВА И УСЛОВИЯ.</b>' +
+    '<ul class="property-list">' +
+    q.properties.map((item) => '<li>' + esc(item) + '</li>').join('') +
+    '</ul></div>'
+  );
+}
+const NOTE_DIAGRAM_IDS = new Set([
+  61, 63, 64, 68, 69, 71, 72, 74, 75, 76, 78, 85, 89, 91, 93, 97, 103, 107, 113, 119, 120,
+]);
+function renderNoteDiagrams(q) {
+  if (q.pending) return '';
+  if (q.id >= 61 && (!q.properties || !NOTE_DIAGRAM_IDS.has(q.id))) return '';
+  const diagrams = (q.diagrams || (q.diagram ? [q.diagram] : [])).filter(Boolean);
+  return diagrams
+    .map(
+      (g) =>
+        '<figure class="scheme">' +
+        g.svg +
+        '<figcaption>' +
+        esc(g.title) +
+        ' · схема, не в масштабе</figcaption></figure>',
+    )
+    .join('');
+}
 function renderNotes() {
   $('#other').innerHTML =
     `<div class="card content">` +
@@ -689,11 +731,15 @@ function renderNotes() {
               `</div>` +
               `<h3>${esc(q.text)}` +
               `</h3>` +
-              `<div class="scheme-gallery">${q.id >= 61 ? '' : (q.diagrams || [q.diagram]).map((g) => `<figure class="scheme">${g.svg}<figcaption>${esc(g.title)} · схема, не в масштабе</figcaption></figure>`).join('')}` +
+              (q.pending
+                ? '<div class="warning"><b>Вопрос не завершён.</b> ' + esc(q.note) + '</div>'
+                : '') +
+              `<div class="scheme-gallery">${renderNoteDiagrams(q)}` +
               `</div>` +
               `<div class="theory-text">` +
-              `<b class="definition-label">Определения и основные сведения.</b> ${formatTheory(q.theory)}` +
+              `<b class="definition-label">Определения и основные сведения.</b> ${formatDefinition(q)}` +
               `</div>` +
+              renderProperties(q) +
               `<div class="theory-extra">${formatTheory(q.detail)}` +
               `</div>` +
               `<div class="note-plan">` +
@@ -937,13 +983,21 @@ function renderHistory() {
   draw();
 }
 function renderProgress() {
-  let c = Object.values(state.quiz).filter((v) => v === 'correct').length,
-    w = Object.values(state.quiz).filter((v) => v === 'wrong').length;
+  const totalTests = DATA.filter((q) => !q.pending).reduce((sum, q) => sum + q.tests.length, 0);
+  const activeResults = Object.entries(state.quiz)
+    .filter(([key]) => {
+      const [id, index] = key.split(':').map(Number);
+      const q = DATA[id - 1];
+      return q && !q.pending && Number.isInteger(index) && index >= 0 && index < q.tests.length;
+    })
+    .map(([, value]) => value);
+  const c = activeResults.filter((value) => value === 'correct').length;
+  const w = activeResults.filter((value) => value === 'wrong').length;
   $('#other').innerHTML =
     `<div class="card content">` +
     `<div class="eyebrow">Твой маршрут</div>` +
     `<h2>Прогресс подготовки</h2>` +
-    `<p>Из 390 заданий с вариантами показан последний результат каждого задания, а не число всех попыток.</p>` +
+    `<p>Из ${totalTests} заданий с вариантами показан последний результат каждого задания, а не число всех попыток.</p>` +
     `<div class="progress stats">` +
     `<div>` +
     `<b>${c}` +
